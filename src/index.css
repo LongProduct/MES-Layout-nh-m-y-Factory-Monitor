@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 2D Blueprint floor subtle dot pattern */
+.factory-grid-bg {
+  background-color: #f4f6f9;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.factory-blueprint-bg {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* US-MS-03: 2-cycle yellow border pulse when locating a search target */
+@keyframes mes-search-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px #eab308, 0 0 0 4px rgba(234, 179, 8, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #eab308, 0 0 0 10px rgba(234, 179, 8, 0.42);
+  }
+}
+
+.animate-search-pulse-twice {
+  animation: mes-search-pulse 0.65s cubic-bezier(0.16, 1, 0.3, 1) 2;
+  box-shadow: 0 0 0 2.5px #eab308, 0 4px 12px rgba(234, 179, 8, 0.25);
+}
+
+/* 1. Seat ON subtle breathing pulse (compositor-only transform + opacity) */
+@keyframes mes-on-breathe {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.46;
+  }
+  70% {
+    transform: scale(1.34);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.34);
+    opacity: 0;
+  }
+}
+
+.mes-anim-on-pulse {
+  animation: mes-on-breathe 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* 2. Machine ON slow rotating gear icon */
+@keyframes mes-gear-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mes-anim-gear-spin {
+  animation: mes-gear-spin 8s linear infinite;
+  will-change: transform;
+}
+
+/* 3. SETUP rotating dashed border (SVG stroke-dashoffset) */
+@keyframes mes-setup-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.mes-anim-setup-dash {
+  animation: mes-setup-dash 2.2s linear infinite;
+}
+
+/* 4. IN single-shot arrival highlight ripple */
+@keyframes mes-in-once {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.mes-anim-in-once {
+  animation: mes-in-once 0.95s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+  will-change: transform, opacity;
+}
+
+/* 5. Recently updated subtle halo */
+@keyframes mes-seat-update-halo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+
+.mes-anim-seat-updated {
+  animation: mes-seat-update-halo 0.85s ease-out 1;
+}
+
+/* 6. Bag badge subtle scale pop */
+@keyframes mes-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.mes-anim-badge-pop {
+  animation: mes-badge-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* 7. Worker avatar fade/scale transition */
+@keyframes mes-avatar-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mes-anim-avatar-enter {
+  animation: mes-avatar-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+/* 8. Bag Transfer dashed path directional flow */
+@keyframes mes-transfer-dash {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mes-anim-transfer-dash {
+  animation: mes-transfer-dash 0.7s linear infinite;
+}
+
+/* 9. Hover tooltip micro-enter */
+@keyframes mes-tooltip-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mes-anim-tooltip-enter {
+  animation: mes-tooltip-enter 0.14s ease-out 1;
+}
+
+/* Pause Animation global flag & prefers-reduced-motion compliance */
+.mes-motion-paused .mes-anim-on-pulse,
+.mes-motion-paused .mes-anim-gear-spin,
+.mes-motion-paused .mes-anim-setup-dash,
+.mes-motion-paused .mes-anim-in-once,
+.mes-motion-paused .mes-anim-seat-updated,
+.mes-motion-paused .mes-anim-badge-pop,
+.mes-motion-paused .mes-anim-avatar-enter,
+.mes-motion-paused .mes-anim-transfer-dash,
+.mes-motion-paused .mes-anim-tooltip-enter {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-search-pulse-twice {
+    animation: none;
+    box-shadow: 0 0 0 3px #eab308;
+  }
+
+  .mes-anim-on-pulse,
+  .mes-anim-gear-spin,
+  .mes-anim-setup-dash,
+  .mes-anim-in-once,
+  .mes-anim-seat-updated,
+  .mes-anim-badge-pop,
+  .mes-anim-avatar-enter,
+  .mes-anim-transfer-dash,
+  .mes-anim-tooltip-enter {
+    animation: none !important;
+  }
+}
+
+/* Subtle custom scrollbars for dense panels */
+.mes-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.mes-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.mes-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.mes-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

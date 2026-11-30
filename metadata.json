@@ -1,0 +1,6 @@
+{
+  "name": "MES – Layout nhà máy & Factory Monitor",
+  "description": "Factory Monitor 2D theo dõi mặt bằng sản xuất từ Site, Production Unit, Production Line, Workcenter đến Seat và Bag trong hệ thống MES.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
