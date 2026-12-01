@@ -18,6 +18,8 @@ interface MasterLayoutProps {
   siteName: string;
   unitName: string;
   isFullscreen: boolean;
+  activeNavId?: string;
+  onSelectNavId?: (id: string) => void;
 }
 
 interface SidebarItem {
@@ -48,6 +50,7 @@ const SIDEBAR_MODULES: SidebarModule[] = [
     items: [
       { id: 'mes-orders', label: 'Lệnh sản xuất (MO)', icon: ClipboardList },
       { id: 'mes-layout', label: 'Layout nhà máy', icon: LayoutGrid, active: true },
+      { id: 'mes-layout-2', label: 'Layout nhà máy 2', icon: LayoutGrid },
       { id: 'mes-bags', label: 'Theo dõi Bag', icon: Boxes },
       { id: 'mes-oee', label: 'Hiệu suất thiết bị', icon: Gauge },
     ],
@@ -66,6 +69,8 @@ export const MasterLayout: React.FC<MasterLayoutProps> = ({
   siteName,
   unitName,
   isFullscreen,
+  activeNavId = 'mes-layout',
+  onSelectNavId,
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [scopeNoticeItem, setScopeNoticeItem] = useState<string | null>(null);
@@ -124,16 +129,21 @@ export const MasterLayout: React.FC<MasterLayoutProps> = ({
               <ul className="space-y-0.5">
                 {mod.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = Boolean(item.active);
+                  const isInteractiveLayout =
+                    item.id === 'mes-layout' || item.id === 'mes-layout-2';
+                  const isActive = isInteractiveLayout
+                    ? activeNavId === item.id
+                    : Boolean(item.active) && !activeNavId;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
                         onClick={() => {
-                          if (!isActive) {
-                            setScopeNoticeItem(item.label);
-                          } else {
+                          if (isInteractiveLayout) {
                             setScopeNoticeItem(null);
+                            onSelectNavId?.(item.id);
+                          } else {
+                            setScopeNoticeItem(item.label);
                           }
                         }}
                         title={sidebarCollapsed ? item.label : undefined}
@@ -197,7 +207,7 @@ export const MasterLayout: React.FC<MasterLayoutProps> = ({
             <span className="whitespace-nowrap shrink-0">Thực thi sản xuất</span>
             <span aria-hidden="true">/</span>
             <span className="font-medium text-slate-900 whitespace-nowrap shrink-0">
-              Layout nhà máy
+              {activeNavId === 'mes-layout-2' ? 'Layout nhà máy 2' : 'Layout nhà máy'}
             </span>
             <span aria-hidden="true" className="hidden sm:inline">·</span>
             <span className="hidden sm:inline truncate text-slate-500">

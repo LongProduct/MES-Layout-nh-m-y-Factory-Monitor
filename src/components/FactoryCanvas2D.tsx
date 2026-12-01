@@ -6,11 +6,13 @@ import {
   Flame,
   FolderOpen,
   Layers,
+  Map as MapIcon,
   Maximize,
   Minus,
   Plus,
   RefreshCw,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -114,6 +116,8 @@ interface FactoryCanvas2DProps {
   onJumpToTransferDest: (transfer: BagTransferEvent) => void;
   onReconnectDemo: () => void;
   onResetEmptyFilter: () => void;
+  /** Optional UI chrome mode: STANDARD preserves Layout nhà máy cũ; MINIMAL powers Layout nhà máy 2 */
+  uiMode?: 'STANDARD' | 'MINIMAL';
 }
 
 /**
@@ -554,35 +558,7 @@ const PhysicalElementView: React.FC<{
         </div>
       );
     case 'DIMENSION':
-      if (!showDimensions) return null;
-      return (
-        <div
-          style={{ left, top, width: el.w, height: el.h }}
-          className="absolute flex items-center justify-center pointer-events-none"
-        >
-          {el.orientation === 'HORIZONTAL' ? (
-            <div className="w-full flex items-center">
-              <div className="h-2.5 w-px bg-emerald-600" />
-              <div className="flex-1 h-px bg-emerald-600" />
-              <span className="px-1 bg-white/90 text-[10px] font-mono-tabular font-semibold text-red-600">
-                {el.dimensionText}
-              </span>
-              <div className="flex-1 h-px bg-emerald-600" />
-              <div className="h-2.5 w-px bg-emerald-600" />
-            </div>
-          ) : (
-            <div className="h-full flex flex-col items-center">
-              <div className="w-2.5 h-px bg-emerald-600" />
-              <div className="flex-1 w-px bg-emerald-600" />
-              <span className="py-0.5 bg-white/90 -rotate-90 text-[10px] font-mono-tabular font-semibold text-red-600">
-                {el.dimensionText}
-              </span>
-              <div className="flex-1 w-px bg-emerald-600" />
-              <div className="w-2.5 h-px bg-emerald-600" />
-            </div>
-          )}
-        </div>
-      );
+      return null;
     default:
       return null;
   }
@@ -685,6 +661,7 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
   onJumpToTransferDest,
   onReconnectDemo,
   onResetEmptyFilter,
+  uiMode = 'STANDARD',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.75);
@@ -709,6 +686,24 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
   const [showResourceLayer, setShowResourceLayer] = useState(true);
   const [showRuntimeLayer, setShowRuntimeLayer] = useState(true);
   const [showWcHeatmap, setShowWcHeatmap] = useState(false);
+  const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+  const [minimapOpen, setMinimapOpen] = useState(uiMode !== 'MINIMAL');
+  const displayMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMinimapOpen(uiMode !== 'MINIMAL');
+  }, [uiMode]);
+
+  useEffect(() => {
+    if (!displayMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (displayMenuRef.current && !displayMenuRef.current.contains(e.target as Node)) {
+        setDisplayMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [displayMenuOpen]);
 
   const triggerSmoothCamera = useCallback(() => {
     if (!motionEnabled) {
@@ -1214,7 +1209,7 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
                               el={el}
                               offsetX={0}
                               offsetY={0}
-                              showDimensions={true}
+                              showDimensions={false}
                             />
                           );
                         })}
@@ -1580,49 +1575,127 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
           </AnimatePresence>
 
           {/* Top-Left: Active Floor, Mode & Semantic Zoom Tier */}
-          <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 z-20">
-            <div className="pointer-events-auto bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md px-3 py-1.5 shadow-xs flex items-center gap-2.5 text-xs">
-              {activeFloor && (
-                <>
-                  <span className="font-mono-tabular font-bold text-blue-700">
-                    {activeFloor.shortLabel}
-                  </span>
-                  <span className="text-slate-300" aria-hidden="true">|</span>
-                </>
-              )}
-              {isDispatchMode && (
-                <>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-semibold text-[10px]">
-                    Điều phối
-                  </span>
-                  <span className="text-slate-300" aria-hidden="true">|</span>
-                </>
-              )}
-              <span className="text-slate-500 hidden md:inline">Mức:</span>
-              <span className="font-semibold text-slate-900">
-                {getSemanticZoomLabel(zoomTier)}
-              </span>
-              <span className="text-slate-300" aria-hidden="true">|</span>
-              <span className="font-mono-tabular text-slate-700">{Math.round(scale * 100)}%</span>
-              <span className="text-slate-300 hidden sm:inline" aria-hidden="true">|</span>
-              <span className="font-mono-tabular text-[11px] text-slate-500 hidden sm:inline">
-                {renderedSeatCount}/{seats.length} Seat
-              </span>
+          {uiMode === 'MINIMAL' ? (
+            <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5 z-20">
+              <div className="pointer-events-auto bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md px-2.5 py-1 shadow-xs flex items-center gap-2 text-[11px]">
+                {activeFloor && (
+                  <>
+                    <span className="font-mono-tabular font-bold text-slate-900">
+                      {activeFloor.shortLabel}
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                  </>
+                )}
+                {isDispatchMode && (
+                  <>
+                    <span className="font-semibold text-emerald-700">Điều phối</span>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                  </>
+                )}
+                <span className="text-slate-600">{getSemanticZoomLabel(zoomTier)}</span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="font-mono-tabular text-slate-700">{Math.round(scale * 100)}%</span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 z-20">
+              <div className="pointer-events-auto bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md px-3 py-1.5 shadow-xs flex items-center gap-2.5 text-xs">
+                {activeFloor && (
+                  <>
+                    <span className="font-mono-tabular font-bold text-blue-700">
+                      {activeFloor.shortLabel}
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">|</span>
+                  </>
+                )}
+                {isDispatchMode && (
+                  <>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-semibold text-[10px]">
+                      Điều phối
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">|</span>
+                  </>
+                )}
+                <span className="text-slate-500 hidden md:inline">Mức:</span>
+                <span className="font-semibold text-slate-900">
+                  {getSemanticZoomLabel(zoomTier)}
+                </span>
+                <span className="text-slate-300" aria-hidden="true">|</span>
+                <span className="font-mono-tabular text-slate-700">{Math.round(scale * 100)}%</span>
+                <span className="text-slate-300 hidden sm:inline" aria-hidden="true">|</span>
+                <span className="font-mono-tabular text-[11px] text-slate-500 hidden sm:inline">
+                  {renderedSeatCount}/{seats.length} Seat
+                </span>
+              </div>
+            </div>
+          )}
 
-          {/* Vertical Floating Floor Switcher (Auto-hidden if Building has <= 1 Floor) */}
-          <FloorSwitcherOverlay
-            building={activeBuilding}
-            floors={buildingFloors}
-            activeFloorId={activeFloor?.id ?? null}
-            physicalViewMode={physicalViewMode}
-            bagCountByFloor={bagCountByFloor}
-            seatCountByFloor={seatCountByFloor}
-            activeTransfer={activeTransfer}
-            onSelectFloor={(fId) => onSelectFloor(fId, activeBuilding?.id)}
-            onSelectBuildingOverview={onSelectBuildingOverview}
-          />
+          {/* Vertical Floating Floor Switcher */}
+          {uiMode === 'MINIMAL' ? (
+            buildingFloors.length > 1 && (
+              <nav
+                aria-label="Chọn tầng nhà máy"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute left-3 top-12 z-20 flex flex-col bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md shadow-sm overflow-hidden w-12 select-none"
+              >
+                <button
+                  type="button"
+                  onClick={onSelectBuildingOverview}
+                  title={`Tổng quan ${activeBuilding?.code ?? 'Tòa nhà'}`}
+                  className="py-1.5 border-b border-slate-200 flex items-center justify-center text-[10px] font-mono-tabular font-semibold transition-colors bg-slate-50 text-slate-600 hover:bg-slate-100"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                </button>
+                <div className="divide-y divide-slate-100">
+                  {[...buildingFloors]
+                    .sort((a, b) => b.levelIndex - a.levelIndex)
+                    .map((floor) => {
+                      const isActive =
+                        physicalViewMode === 'FLOOR_LAYOUT' && activeFloor?.id === floor.id;
+                      const bags = bagCountByFloor[floor.id] ?? 0;
+                      const seatsOnFloor = seatCountByFloor[floor.id] ?? 0;
+                      return (
+                        <button
+                          key={floor.id}
+                          type="button"
+                          onClick={() => onSelectFloor(floor.id, activeBuilding?.id)}
+                          title={`${floor.name} · ${seatsOnFloor} Seat · ${bags} Bag`}
+                          className={`w-full py-1.5 px-1 flex flex-col items-center justify-center transition-colors ${
+                            isActive
+                              ? 'bg-blue-600 text-white'
+                              : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="text-[11px] font-mono-tabular font-bold leading-tight">
+                            {floor.shortLabel}
+                          </span>
+                          <span
+                            className={`text-[9px] font-mono-tabular leading-tight ${
+                              isActive ? 'text-blue-100' : 'text-slate-400'
+                            }`}
+                          >
+                            {bags}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </nav>
+            )
+          ) : (
+            <FloorSwitcherOverlay
+              building={activeBuilding}
+              floors={buildingFloors}
+              activeFloorId={activeFloor?.id ?? null}
+              physicalViewMode={physicalViewMode}
+              bagCountByFloor={bagCountByFloor}
+              seatCountByFloor={seatCountByFloor}
+              activeTransfer={activeTransfer}
+              onSelectFloor={(fId) => onSelectFloor(fId, activeBuilding?.id)}
+              onSelectBuildingOverview={onSelectBuildingOverview}
+            />
+          )}
 
           {/* Non-intrusive Cross-Floor Transfer Notice */}
           {activeTransfer?.isCrossFloor && (
@@ -1650,105 +1723,283 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
             </div>
           )}
 
-          {/* Top-Right: CAD Display Modes (Execution Status | Bag Workload | Physical Layout) + 3-Layer & Heatmap */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-2 z-20"
-          >
-            {/* Display Mode Switcher */}
+          {/* Top-Right: Canvas Display Controls */}
+          {uiMode === 'MINIMAL' ? (
             <div
-              role="group"
-              aria-label="Chế độ hiển thị mặt bằng CAD"
-              className="flex items-center p-0.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md shadow-xs"
+              ref={displayMenuRef}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute top-3 right-3 z-30"
             >
               <button
                 type="button"
-                onClick={() => onChangeDisplayMode('EXECUTION_STATUS')}
-                className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
-                  displayMode === 'EXECUTION_STATUS'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                onClick={() => setDisplayMenuOpen((v) => !v)}
+                aria-expanded={displayMenuOpen}
+                className={`flex items-center gap-2 h-8 px-3 rounded-md border text-xs font-medium shadow-xs transition-colors whitespace-nowrap ${
+                  displayMenuOpen
+                    ? 'bg-slate-900 border-slate-900 text-white'
+                    : 'bg-white/95 backdrop-blur-xs border-slate-200 text-slate-800 hover:bg-slate-50'
                 }`}
               >
-                Trạng thái thực thi
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Hiển thị ·{' '}
+                  {displayMode === 'EXECUTION_STATUS'
+                    ? 'Thực thi'
+                    : displayMode === 'BAG_WORKLOAD'
+                    ? 'Tải Bag'
+                    : 'Vật lý'}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-75" />
               </button>
-              <button
-                type="button"
-                onClick={() => onChangeDisplayMode('BAG_WORKLOAD')}
-                className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
-                  displayMode === 'BAG_WORKLOAD'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                Tải lượng Bag
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeDisplayMode('PHYSICAL_LAYOUT')}
-                className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
-                  displayMode === 'PHYSICAL_LAYOUT'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                Mặt bằng vật lý
-              </button>
-            </div>
 
-            {/* 3-Layer Visibility & Heatmap WC Toggles */}
-            <div className="hidden xl:flex items-center gap-1 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md px-2 py-1 shadow-xs text-[11px]">
-              <Layers className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
-              <button
-                type="button"
-                onClick={() => setShowPhysicalLayer((v) => !v)}
-                className={`px-1.5 py-0.5 rounded transition-colors ${
-                  showPhysicalLayer
-                    ? 'bg-slate-100 text-slate-900 font-medium'
-                    : 'text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                Mặt bằng
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowResourceLayer((v) => !v)}
-                className={`px-1.5 py-0.5 rounded transition-colors ${
-                  showResourceLayer
-                    ? 'bg-slate-100 text-slate-900 font-medium'
-                    : 'text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                Line/WC
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowRuntimeLayer((v) => !v)}
-                className={`px-1.5 py-0.5 rounded transition-colors ${
-                  showRuntimeLayer
-                    ? 'bg-slate-100 text-slate-900 font-medium'
-                    : 'text-slate-400 hover:text-slate-700'
-                }`}
-              >
-                Seat/Bag
-              </button>
-              <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => setShowWcHeatmap((v) => !v)}
-                title="Bật/tắt Heatmap mật độ Bag theo Workcenter (cấu hình demo)"
-                className={`flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
-                  effectiveHeatmapVisible
-                    ? 'bg-amber-50 text-amber-800 font-medium border border-amber-200/80'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Flame className="w-3 h-3" />
-                <span>Heatmap WC</span>
-              </button>
+              {displayMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-72 bg-white border border-slate-200 rounded-lg shadow-lg p-3 space-y-3 text-xs">
+                  {/* Display Mode */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold text-slate-500">
+                      Chế độ hiển thị mặt bằng
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {(
+                        [
+                          { id: 'EXECUTION_STATUS', label: 'Trạng thái thực thi' },
+                          { id: 'BAG_WORKLOAD', label: 'Tải lượng Bag' },
+                          { id: 'PHYSICAL_LAYOUT', label: 'Mặt bằng vật lý' },
+                        ] as { id: DisplayMode; label: string }[]
+                      ).map((dm) => (
+                        <button
+                          key={dm.id}
+                          type="button"
+                          onClick={() => onChangeDisplayMode(dm.id)}
+                          className={`w-full px-2.5 py-1.5 rounded text-left text-xs font-medium transition-colors flex items-center justify-between ${
+                            displayMode === dm.id
+                              ? 'bg-blue-50 text-blue-800 border border-blue-200'
+                              : 'text-slate-700 hover:bg-slate-50 border border-transparent'
+                          }`}
+                        >
+                          <span>{dm.label}</span>
+                          {displayMode === dm.id && (
+                            <span className="text-[10px] font-mono-tabular text-blue-600">Đang chọn</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100" />
+
+                  {/* Semantic Level */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-slate-500">Mức ngữ nghĩa</span>
+                      <span className="font-mono-tabular text-slate-700">
+                        {getSemanticZoomLabel(zoomTier)}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangePhysicalViewMode('SITE_OVERVIEW');
+                          setDisplayMenuOpen(false);
+                        }}
+                        className="px-2 py-1 rounded text-[11px] font-medium border bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      >
+                        Tổng quan Site
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectBuildingOverview();
+                          setDisplayMenuOpen(false);
+                        }}
+                        className="px-2 py-1 rounded text-[11px] font-medium border bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      >
+                        Tòa nhà
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangePhysicalViewMode('FLOOR_LAYOUT');
+                          fitView();
+                          setDisplayMenuOpen(false);
+                        }}
+                        className="px-2 py-1 rounded text-[11px] font-medium border bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      >
+                        Fit Mặt bằng tầng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangePhysicalViewMode('FLOOR_LAYOUT');
+                          triggerSmoothCamera();
+                          setScale(1.15);
+                          setDisplayMenuOpen(false);
+                        }}
+                        className="px-2 py-1 rounded text-[11px] font-medium border bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      >
+                        Chi tiết Seat (115%)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100" />
+
+                  {/* Layer Visibility */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold text-slate-500">
+                      Lớp hiển thị (Layers)
+                    </div>
+                    <div className="space-y-1">
+                      <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">Mặt bằng vật lý</span>
+                        <input
+                          type="checkbox"
+                          checked={showPhysicalLayer}
+                          onChange={(e) => setShowPhysicalLayer(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">Khung Line / Workcenter</span>
+                        <input
+                          type="checkbox"
+                          checked={showResourceLayer}
+                          onChange={(e) => setShowResourceLayer(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                        <span className="text-slate-700">Seat / Worker / Bag</span>
+                        <input
+                          type="checkbox"
+                          checked={showRuntimeLayer}
+                          onChange={(e) => setShowRuntimeLayer(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100" />
+
+                  {/* Heatmap Toggle */}
+                  <label className="flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer">
+                    <span className="flex items-center gap-1.5 text-slate-800 font-medium">
+                      <Flame className="w-3.5 h-3.5 text-amber-600" />
+                      Heatmap mật độ Bag (Demo)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={effectiveHeatmapVisible}
+                      onChange={(e) => setShowWcHeatmap(e.target.checked)}
+                      className="rounded border-slate-300"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
-          </div>
+          ) : (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-2 z-20"
+            >
+              {/* Display Mode Switcher */}
+              <div
+                role="group"
+                aria-label="Chế độ hiển thị mặt bằng CAD"
+                className="flex items-center p-0.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md shadow-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeDisplayMode('EXECUTION_STATUS')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                    displayMode === 'EXECUTION_STATUS'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  Trạng thái thực thi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeDisplayMode('BAG_WORKLOAD')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                    displayMode === 'BAG_WORKLOAD'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  Tải lượng Bag
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeDisplayMode('PHYSICAL_LAYOUT')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                    displayMode === 'PHYSICAL_LAYOUT'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  Mặt bằng vật lý
+                </button>
+              </div>
+
+              {/* 3-Layer Visibility & Heatmap WC Toggles */}
+              <div className="hidden xl:flex items-center gap-1 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md px-2 py-1 shadow-xs text-[11px]">
+                <Layers className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
+                <button
+                  type="button"
+                  onClick={() => setShowPhysicalLayer((v) => !v)}
+                  className={`px-1.5 py-0.5 rounded transition-colors ${
+                    showPhysicalLayer
+                      ? 'bg-slate-100 text-slate-900 font-medium'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  Mặt bằng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowResourceLayer((v) => !v)}
+                  className={`px-1.5 py-0.5 rounded transition-colors ${
+                    showResourceLayer
+                      ? 'bg-slate-100 text-slate-900 font-medium'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  Line/WC
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRuntimeLayer((v) => !v)}
+                  className={`px-1.5 py-0.5 rounded transition-colors ${
+                    showRuntimeLayer
+                      ? 'bg-slate-100 text-slate-900 font-medium'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  Seat/Bag
+                </button>
+                <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => setShowWcHeatmap((v) => !v)}
+                  title="Bật/tắt Heatmap mật độ Bag theo Workcenter (cấu hình demo)"
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
+                    effectiveHeatmapVisible
+                      ? 'bg-amber-50 text-amber-800 font-medium border border-amber-200/80'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Flame className="w-3 h-3" />
+                  <span>Heatmap WC</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Bottom-Left: Collapsible Live Activity Feed + Zoom Controls + Legends */}
           <div className="absolute bottom-3 left-3 flex flex-col items-start gap-2 z-20">
@@ -1847,44 +2098,73 @@ export const FactoryCanvas2D: React.FC<FactoryCanvas2DProps> = ({
             </div>
           </div>
 
-          {/* Bottom-Right: Dedicated Per-Floor Minimap (Synced to Active View Mode) */}
-          <div className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md p-2 shadow-sm z-20 hidden sm:block">
-            <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1">
-              <span className="font-medium">Minimap</span>
-              <span className="font-mono-tabular">
-                {activeFloor ? `${activeBuilding?.code} · ${activeFloor.shortLabel}` : 'Floor'}
-              </span>
-            </div>
-            <div
-              onClick={handleMinimapClick}
-              style={{ width: minimapW, height: minimapH }}
-              className="relative bg-slate-50 border border-slate-200 rounded-xs overflow-hidden cursor-crosshair"
+          {/* Bottom-Right: Dedicated Per-Floor Minimap (Collapsible in MINIMAL mode) */}
+          {uiMode === 'MINIMAL' && !minimapOpen ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMinimapOpen(true);
+              }}
+              className="absolute bottom-3 right-3 z-20 hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md shadow-xs text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors"
             >
-              <MinimapCanvasBackdrop
-                width={minimapW}
-                height={minimapH}
-                miniScale={miniScale}
-                canvasWidth={canvasWidth}
-                canvasHeight={canvasHeight}
-                activeFloorLayout={activeFloorLayout}
-                lines={lines}
-                workcenters={workcenters}
-                seats={seats}
-                displayMode={displayMode}
-                wcMap={wcMap}
-              />
-
+              <MapIcon className="w-3.5 h-3.5 text-slate-500" />
+              <span>Minimap</span>
+            </button>
+          ) : (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-md p-2 shadow-sm z-20 hidden sm:block"
+            >
+              <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1 gap-2">
+                <span className="font-medium">Minimap</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-tabular">
+                    {activeFloor ? `${activeBuilding?.code} · ${activeFloor.shortLabel}` : 'Floor'}
+                  </span>
+                  {uiMode === 'MINIMAL' && (
+                    <button
+                      type="button"
+                      onClick={() => setMinimapOpen(false)}
+                      aria-label="Thu gọn Minimap"
+                      className="p-0.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
               <div
-                style={{
-                  left: Math.max(0, vpLeft),
-                  top: Math.max(0, vpTop),
-                  width: Math.min(minimapW, Math.max(12, vpWidth)),
-                  height: Math.min(minimapH, Math.max(10, vpHeight)),
-                }}
-                className="absolute border-[1.5px] border-blue-600 bg-blue-500/10 pointer-events-none"
-              />
+                onClick={handleMinimapClick}
+                style={{ width: minimapW, height: minimapH }}
+                className="relative bg-slate-50 border border-slate-200 rounded-xs overflow-hidden cursor-crosshair"
+              >
+                <MinimapCanvasBackdrop
+                  width={minimapW}
+                  height={minimapH}
+                  miniScale={miniScale}
+                  canvasWidth={canvasWidth}
+                  canvasHeight={canvasHeight}
+                  activeFloorLayout={activeFloorLayout}
+                  lines={lines}
+                  workcenters={workcenters}
+                  seats={seats}
+                  displayMode={displayMode}
+                  wcMap={wcMap}
+                />
+
+                <div
+                  style={{
+                    left: Math.max(0, vpLeft),
+                    top: Math.max(0, vpTop),
+                    width: Math.min(minimapW, Math.max(12, vpWidth)),
+                    height: Math.min(minimapH, Math.max(10, vpHeight)),
+                  }}
+                  className="absolute border-[1.5px] border-blue-600 bg-blue-500/10 pointer-events-none"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>

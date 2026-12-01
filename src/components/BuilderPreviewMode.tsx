@@ -690,15 +690,17 @@ export const BuilderPreviewMode: React.FC<BuilderPreviewModeProps> = ({
               ))}
 
               {/* Architectural Elements */}
-              {activeLayout.elements.map((el) => (
-                <div
-                  key={el.id}
-                  style={{ left: el.x, top: el.y, width: el.w, height: el.h }}
-                  className="absolute border border-slate-300 bg-slate-100/60 flex items-center justify-center text-[9px] text-slate-500 pointer-events-none"
-                >
-                  {el.label}
-                </div>
-              ))}
+              {activeLayout.elements
+                .filter((el) => el.type !== 'DIMENSION')
+                .map((el) => (
+                  <div
+                    key={el.id}
+                    style={{ left: el.x, top: el.y, width: el.w, height: el.h }}
+                    className="absolute border border-slate-300 bg-slate-100/60 flex items-center justify-center text-[9px] text-slate-500 pointer-events-none"
+                  >
+                    {el.label}
+                  </div>
+                ))}
 
               {/* Physical Benches */}
               {activeLayout.benches.map((b) => (

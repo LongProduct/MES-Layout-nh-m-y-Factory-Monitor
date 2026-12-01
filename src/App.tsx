@@ -57,6 +57,7 @@ import { BuilderPreviewMode } from './components/BuilderPreviewMode';
 import { DispatchBagQueuePanel } from './components/DispatchBagQueuePanel';
 import { DispatchTargetPanel } from './components/DispatchTargetPanel';
 import { ObjectLibraryPlayground } from './components/object-library/ObjectLibraryPlayground';
+import { FactoryV2Page } from './components/layout-v2/FactoryV2Page';
 
 function formatClockTime(date: Date): string {
   const hh = String(date.getHours()).padStart(2, '0');
@@ -86,8 +87,11 @@ export default function App() {
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false
   );
+  const [activeLayoutPage, setActiveLayoutPage] = useState<'mes-layout' | 'mes-layout-2'>(
+    'mes-layout-2'
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [explorerOpen, setExplorerOpen] = useState(true);
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [resourcePanelOpen, setResourcePanelOpen] = useState(false);
   const [isObjectLibraryOpen, setIsObjectLibraryOpen] = useState(false);
 
@@ -210,8 +214,8 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [demoScenario, isSimulationPlaying]);
 
-  // Selection state
-  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(SEATS[0]?.id ?? null);
+  // Selection state (closed by default in Layout nhà máy 2 for Maximum Canvas)
+  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
   const [selectedWcId, setSelectedWcId] = useState<string | null>(null);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
 
@@ -1818,13 +1822,213 @@ export default function App() {
         : `${activeUnits.length} Phân xưởng`
       : activeUnits[0]?.name ?? '';
 
+  const handleSelectNavId = useCallback((navId: string) => {
+    if (navId !== 'mes-layout' && navId !== 'mes-layout-2') return;
+    setActiveLayoutPage(navId);
+    setIsObjectLibraryOpen(false);
+    if (navId === 'mes-layout-2') {
+      setExplorerOpen(false);
+      setSelectedSeatId(null);
+      setSelectedWcId(null);
+      setSelectedLineId(null);
+    } else {
+      setExplorerOpen(true);
+    }
+  }, []);
+
   return (
     <MasterLayout
       siteName={siteDisplayName}
       unitName={unitDisplayName}
       isFullscreen={isFullscreen}
+      activeNavId={activeLayoutPage}
+      onSelectNavId={handleSelectNavId}
     >
-      {/* Page Header */}
+      {activeLayoutPage === 'mes-layout-2' ? (
+        <FactoryV2Page
+          sites={SITES}
+          buildingsInSite={buildingsInSite}
+          buildingFloors={buildingFloors}
+          allFloorsInScope={allFloorsInScope}
+          floorLayouts={FLOOR_LAYOUTS}
+          activeBuilding={activeBuilding}
+          activeFloor={activeFloor}
+          activeFloorLayout={activeFloorLayout}
+          headerUnits={headerUnits}
+          siteUnits={siteUnits}
+          activeUnits={activeUnits}
+          allScopeLines={allScopeLines}
+          siteLines={siteLines}
+          scopedLines={scopedLines}
+          siteWcs={siteWcs}
+          allScopeWcs={allScopeWcs}
+          scopedWcs={scopedWcs}
+          liveSeats={liveSeats}
+          allScopeSeats={allScopeSeats}
+          siteSeats={siteSeats}
+          scopedSeats={scopedSeats}
+          siteWorkers={siteWorkers}
+          scopeWorkers={scopeWorkers}
+          siteMachines={siteMachines}
+          scopeMachines={scopeMachines}
+          bagCountByFloor={bagCountByFloor}
+          seatCountByFloor={seatCountByFloor}
+          canvasWidth={canvasWidth}
+          canvasHeight={canvasHeight}
+          selectedSiteId={selectedSiteId}
+          selectedUnitId={selectedUnitId}
+          selectedLineFilter={selectedLineFilter}
+          physicalViewMode={physicalViewMode}
+          pageMode={pageMode}
+          displayMode={displayMode}
+          demoScenario={demoScenario}
+          isFullscreen={isFullscreen}
+          explorerOpen={explorerOpen}
+          resourcePanelOpen={resourcePanelOpen}
+          isObjectLibraryOpen={isObjectLibraryOpen}
+          isSimulationPlaying={isSimulationPlaying}
+          animationsPaused={animationsPaused}
+          prefersReducedMotion={prefersReducedMotion}
+          motionEnabled={motionEnabled}
+          isEmptyScenario={isEmptyScenario}
+          siteDisplayName={siteDisplayName}
+          physicalScopeLabel={physicalScopeLabel}
+          selectedSeatId={selectedSeatId}
+          selectedWcId={selectedWcId}
+          selectedLineId={selectedLineId}
+          selectedSeat={selectedSeat}
+          detailSite={detailSite}
+          detailBuilding={detailBuilding}
+          detailFloor={detailFloor}
+          detailUnit={detailUnit}
+          detailLine={detailLine}
+          detailWc={detailWc}
+          detailWorker={detailWorker}
+          detailMachine={detailMachine}
+          rawSearchQuery={rawSearchQuery}
+          searchResults={searchResults}
+          activeResultIndex={activeResultIndex}
+          hasActiveSearchHighlight={hasActiveSearchHighlight}
+          statusFilter={statusFilter}
+          modeFilter={modeFilter}
+          matchedSeatIds={matchedSeatIds}
+          matchedWcIds={matchedWcIds}
+          matchedLineIds={matchedLineIds}
+          pulsingTargetId={pulsingTargetId}
+          hasActiveHighlightOrFilter={hasActiveHighlightOrFilter}
+          focusRequest={focusRequest}
+          activeTransfer={activeTransfer}
+          arrivalPulseMap={arrivalPulseMap}
+          updatePulseMap={updatePulseMap}
+          badgePulseMap={badgePulseMap}
+          resourcePulseMap={resourcePulseMap}
+          activityEvents={activityEvents}
+          pendingDispatchBags={pendingDispatchBags}
+          selectedDispatchBagIds={selectedDispatchBagIds}
+          selectedDispatchBags={selectedDispatchBags}
+          selectedDispatchResource={selectedDispatchResource}
+          dispatchNotice={dispatchNotice}
+          dispatchHasActiveSelection={dispatchHasActiveSelection}
+          dispatchMatchedSeatIds={dispatchMatchedSeatIds}
+          dispatchHintMap={dispatchHintMap}
+          onChangeSite={handleChangeSite}
+          onChangeBuilding={handleChangeBuilding}
+          onSelectFloor={handleSelectFloor}
+          onChangePhysicalViewMode={setPhysicalViewMode}
+          onChangeUnit={handleChangeUnit}
+          onChangeLineFilter={(val) => {
+            setSelectedLineFilter(val);
+            setSelectedSeatId(null);
+            setSelectedWcId(null);
+            setSelectedLineId(null);
+            setActiveTransfer(null);
+          }}
+          onChangePageMode={(mode) => {
+            setIsObjectLibraryOpen(false);
+            setPageMode(mode);
+          }}
+          onChangeDisplayMode={setDisplayMode}
+          onChangeDemoScenario={(scenario) => {
+            setDemoScenario(scenario);
+            if (scenario !== 'LIVE') setActiveTransfer(null);
+          }}
+          onToggleFullscreen={handleToggleFullscreen}
+          onToggleExplorer={() => setExplorerOpen((v) => !v)}
+          onToggleResourcePanel={() => setResourcePanelOpen((v) => !v)}
+          onToggleObjectLibrary={() => setIsObjectLibraryOpen((v) => !v)}
+          onCloseObjectLibrary={() => setIsObjectLibraryOpen(false)}
+          onToggleSimulation={() => setIsSimulationPlaying((v) => !v)}
+          onToggleAnimationsPaused={() => setAnimationsPaused((v) => !v)}
+          onQueryChange={setRawSearchQuery}
+          onSelectSearchResult={handleSelectSearchResult}
+          onStepSearchResult={handleStepSearchResult}
+          onClearSearch={handleClearSearch}
+          onChangeStatusFilter={setStatusFilter}
+          onChangeModeFilter={setModeFilter}
+          onResetAllFilters={() => {
+            setSelectedUnitId('ALL_IN_SITE');
+            setSelectedLineFilter('ALL');
+            setStatusFilter('ALL');
+            setModeFilter('ALL');
+            handleClearSearch();
+          }}
+          onFocusLine={handleFocusLine}
+          onFocusWorkcenter={handleFocusWc}
+          onFocusSeat={handleFocusSeat}
+          onLocateSeatById={handleLocateSeatById}
+          onSelectSeat={handleCanvasSelectSeat}
+          onSelectWc={handleCanvasSelectWc}
+          onSelectLine={handleCanvasSelectLine}
+          onClearSelection={() => {
+            setSelectedSeatId(null);
+            setSelectedWcId(null);
+            setSelectedLineId(null);
+          }}
+          onSelectTargetSeatDispatch={(seat) => {
+            setSelectedSeatId(seat.id);
+            setSelectedWcId(seat.wcId);
+            setSelectedLineId(null);
+            handleFocusSeat(seat);
+          }}
+          onFocusActivityEvent={handleFocusActivityEvent}
+          onJumpToTransferDest={handleJumpToTransferDest}
+          onResetEmptyFilter={() => {
+            setDemoScenario('LIVE');
+            setSelectedSiteId(SITES[0].id);
+            setSelectedBuildingId(BUILDINGS[0].id);
+            setSelectedFloorId(FLOORS[0].id);
+            setPhysicalViewMode('FLOOR_LAYOUT');
+            setSelectedUnitId('ALL_IN_SITE');
+            setSelectedLineFilter('ALL');
+          }}
+          onToggleDispatchBag={(bagId) => {
+            setSelectedDispatchResource(null);
+            setSelectedDispatchBagIds((prev) =>
+              prev.includes(bagId)
+                ? prev.filter((id) => id !== bagId)
+                : [...prev, bagId]
+            );
+          }}
+          onSetSelectedDispatchBagIds={(ids) => {
+            setSelectedDispatchResource(null);
+            setSelectedDispatchBagIds(ids);
+          }}
+          onSelectResourceForAssign={(res) => {
+            setSelectedDispatchResource(res);
+            if (res) setSelectedDispatchBagIds([]);
+          }}
+          onClearDispatchSelection={() => {
+            setSelectedDispatchBagIds([]);
+            setSelectedDispatchResource(null);
+          }}
+          onDropOnSeat={handleDropOnSeat}
+          onConfirmBagDispatch={handleConfirmBagDispatch}
+          onConfirmAssignWorker={handleConfirmAssignWorker}
+          onConfirmAssignMachine={handleConfirmAssignMachine}
+        />
+      ) : (
+        <>
+          {/* Page Header */}
       <FactoryHeader
         sites={SITES}
         buildings={buildingsInSite}
@@ -2127,6 +2331,8 @@ export default function App() {
             />
           )}
         </div>
+      )}
+        </>
       )}
     </MasterLayout>
   );
